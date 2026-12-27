@@ -4,4 +4,6 @@ node_modules
 !.env.example
 next-env.d.ts
 *.tsbuildinfo
-data/generated/seed.sql
+data/generated
+public/data
+supabase/seed.sql

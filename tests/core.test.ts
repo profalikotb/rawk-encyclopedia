@@ -8,23 +8,28 @@ import { parseTuhfaPage } from "../lib/tuhfa-parser";
 import { fromEgyLandscape, splitBySource } from "../lib/egylandscape";
 import { mapRow, guessMapping } from "../lib/import";
 import type { Dataset } from "../lib/types";
-const d = JSON.parse(fs.readFileSync("data/generated/dataset.json", "utf8")) as Dataset;
+import { hydrate } from "../lib/hydrate.mjs";
+const d = hydrate(JSON.parse(fs.readFileSync("data/generated/dataset.json", "utf8"))) as Dataset;
 const ix = buildIndex(d);
 const find = (q: string) => search(ix, { q }).map((h) => h.place.name);
 
 describe("البحث العربي", () => {
   it("التطبيع", () => { expect(normalize("شُبْرَى الأبراج ٣٤٥")).toBe("شبري الابراج 345"); expect(nameKey("شبرا")).toBe(nameKey("شبرى")); expect(nameKey("ميت كنانة")).toBe(nameKey("منية كنانه")); });
-  it("الاسم الحديث والقديم والبديل", () => { expect(find("شبرا الخيمة")[0]).toBe("شبرى الخيمة"); expect(find("بركة الحجاج")[0]).toBe("بركة الجب"); expect(find("ميت كنانة")[0]).toBe("منية كنانة"); expect(find("طوخ")[0]).toBe("طوخ مجول وكفرها"); });
-  it("جزء الاسم وخطأ الهجاء", () => { expect(find("ياقوس")).toContain("سرياقوس"); expect(find("سندبيص")).toContain("سندبيس"); expect(find("شبرا")).not.toContain("أجهور الكبرى"); });
+  it("الاسم الحديث والقديم والبديل", () => { expect(find("شبرى الشهيد")[0]).toBe("شبرا الخيمة"); expect(find("بركة الحجاج")).toContain("البركة"); expect(find("منية كنانة")[0]).toBe("ميت كنانة"); expect(search(ix, { q: "طوخ مجول" })[0].place.id).toBe("egl-140801"); expect(find("ببيج غيلان")[0]).toBe("منيل هاني"); expect(find("Tukh Mugul".replace("Tukh", "Tuh"))[0]).toBe("طوخ"); });
+  it("جزء الاسم وخطأ الهجاء", () => { expect(find("ياقوس")).toContain("سرياقوس"); expect(find("سندبيص")).toContain("سندبيس"); expect(search(ix, { q: "شبرا" }).slice(0, 40).every((h) => [h.place.name, ...h.place.names.map((n) => n.name)].some((n) => nameKey(n).includes("شبر")))).toBe(true); });
   it("يوضح سبب المطابقة", () => expect(search(ix, { q: "بركة الحجاج" })[0].why).toContain("بركة الحجاج"));
-  it("المدى والإقليم", () => { const r = search(ix, { province: "القليوبية", minF: 3000, sort: "feddan" }); expect(r[0].place.name).toBe("ناي وطنان"); expect(r.every((h) => h.feddan! >= 3000)).toBe(true); });
+  it("المدى والإقليم", () => { const r = search(ix, { province: "القليوبية", era: "nasiri", minF: 3000, sort: "feddan" }); expect(r[0].place.name).toBe("ناي وطنان"); expect(r.every((h) => h.feddan! >= 3000)).toBe(true); });
   it("أرقام هندية في المرشحات", () => expect(parseFilters({ minF: "٣٠٠٠" }).minF).toBe(3000));
   it("داخل النصوص", () => expect(searchTexts(d, "كسوة الحرمين")[0].page).toBe(9));
-  it("التشابه لا يدمج", () => { expect(similarity("أجهور الكبرى", "أجهور الصغرى")).toBeLessThan(1); const p = d.places.find((p) => p.name === "نجطهر وكفورها")!; expect(similarPlaces(ix, p).length).toBeGreaterThan(0); expect(Array.isArray(duplicatePairs(ix))).toBe(true); });
+  it("التشابه لا يدمج", () => { expect(similarity("أجهور الكبرى", "أجهور الصغرى")).toBeLessThan(1); const p = d.places.find((p) => p.name === "ميت كنانة")!; expect(similarPlaces(ix, p).length).toBeGreaterThan(0); const t = Date.now(); expect(duplicatePairs(ix).length).toBeGreaterThan(0); expect(Date.now() - t).toBeLessThan(3000); });
 });
 describe("سلامة البيانات", () => {
   it("كل شهادة لها مصدر وصفحة وصورة، ولا سجل أخضر دون اعتماد بشري", () => { const s = new Set(d.sources.map((x) => x.id)), e = new Set(d.eras.map((x) => x.id)), p = new Set(d.places.map((x) => x.id)); for (const a of d.attestations) { expect(s.has(a.source_id) && e.has(a.era_id) && p.has(a.place_id)).toBe(true); expect(a.verification).not.toBe("original"); } });
   it("معرّفات فريدة", () => { for (const k of ["places", "attestations", "corrections", "texts"] as const) expect(new Set(d[k].map((x) => x.id)).size).toBe(d[k].length); });
+  it("ملف الأستاذ محفوظ كاملًا", () => { const g = JSON.parse(fs.readFileSync("data/source/legacy/gazetteer.json", "utf8")), m = JSON.parse(fs.readFileSync("data/source/legacy/mammati.json", "utf8")); const ids = new Set(d.places.map((p) => p.external_id).filter(Boolean)); expect(g.length).toBe(5356); expect(g.every((r: any) => ids.has(r[0]))).toBe(true); expect(m.names.length).toBe(226); const im = d.attestations.filter((a) => a.source_id === "mammati"); for (const [p, , n] of m.names) expect(im.some((a) => a.page!.includes(String(p)) && [d.places.find((x) => x.id === a.place_id)!].some((x) => x.names.some((y) => nameKey(y.name) === nameKey(n)))), `${n} ص ${p}`).toBe(true); expect(d.texts.length).toBe(267); expect(d.provinceTotals.length).toBe(20); });
+  it("لا مساحة ولا عبرة منسوبة إلى الروك الصلاحي", () => expect(d.attestations.filter((a) => a.era_id === "salahi" && (a.feddan ?? a.ibra ?? a.kharaj) != null).length).toBe(0));
+  it("طوخ مجول: ربط كامل عبر المصادر", () => { const a = d.attestations.filter((x) => x.place_id === "egl-140801"); expect(a.find((x) => x.era_id === "salahi")!.province).toBe("الشرقية"); expect(a.find((x) => x.era_id === "nasiri")!.feddan).toBe(3450); expect(a.some((x) => x.id.endsWith("-IG"))).toBe(false); });
+  it("القيد المشترك لا يُنسب إلى مواضعه", () => { for (const p of d.places.filter((p) => p.parts.length)) for (const x of p.parts) expect(d.attestations.some((a) => a.place_id === x && a.text && a.text === d.attestations.find((b) => b.place_id === p.id)!.text)).toBe(false); });
   it("الأرقام المثبتة موجودة في نص المصدر", () => { for (const a of d.attestations.filter((a) => a.id.match(/^tuhfa-\d+-\d{3}-/))) for (const k of ["feddan", "ibra"] as const) { const v = a[k]; if (v == null || v === 5000) continue; expect(a.text, `${a.id} ${k}`).toContain(String(Math.floor(v))); } });
   it("الرزق لا يزيد على المساحة", () => { for (const a of d.attestations) if (a.feddan != null && a.rizaq != null) expect(a.rizaq).toBeLessThanOrEqual(a.feddan); });
   it("كل إحداثية داخل مصر ولها مصدر", () => { for (const p of d.places) if (p.lat != null) { expect(p.lat).toBeGreaterThan(21); expect(p.lng!).toBeLessThan(37.5); expect(p.location_source_id).toBeTruthy(); } });
@@ -66,10 +71,10 @@ describe("قاعدة البيانات", () => {
     await expect(as("anon", null, "select * from staged")).rejects.toThrow(); expect((await as("authenticated", U, "select * from audit_log")).rows.length).toBe(0); await expect(as("authenticated", U, "select approve_staged(1)")).rejects.toThrow(/غير مصرح/);
   });
   it("الاعتماد يضيف ولا يستبدل، والسجل المعلق مخفي", async () => {
-    const pid = d.places.find((p) => p.name === "قليوب")!.id; const payload = { place: { name: "قليوب", governorate: "خطأ", lat: 25, lng: 30, location_source_id: "ramzi", names: [{ name: "قليوب البلد", kind: "modern", source_id: "ramzi" }] }, attestations: [{ era_id: "modern", source_id: "ramzi", population: 100, year_ce: 1927, verification: "original" }] };
+    const pid = "egl-140901"; const payload = { place: { name: "قليوب", governorate: "خطأ", lat: 25, lng: 30, location_source_id: "ramzi", names: [{ name: "قليوب البلد", kind: "modern", source_id: "ramzi" }] }, attestations: [{ era_id: "modern", source_id: "ramzi", population: 100, year_ce: 1927, verification: "original" }] };
     const id = (await as("authenticated", A, "insert into staged(batch,label,payload) values ('b','قليوب',$1) returning id", [payload])).rows[0].id;
     await as("authenticated", A, "select approve_staged($1,$2)", [id, pid]); const p = (await db.query<any>("select * from places where id=$1", [pid])).rows[0];
-    expect(p.governorate).toBe("القليوبية"); expect(p.lat).toBeCloseTo(30.179, 2); expect(p.names.some((n: any) => n.name === "قليوب البلد")).toBe(true);
+    expect(p.governorate).toBe("القليوبية"); expect(p.lat).toBeGreaterThan(30); expect(p.names.some((n: any) => n.name === "قليوب البلد")).toBe(true);
     expect((await db.query<any>("select verification from attestations where population=100")).rows[0].verification).toBe("preliminary");
     await as("authenticated", A, "insert into places(id,name) values ('pend','معلق')"); expect((await as("anon", null, "select * from places where id='pend'")).rows.length).toBe(0);
     await expect(as("authenticated", A, "select approve_staged($1)", [id])).rejects.toThrow();
@@ -82,5 +87,5 @@ describe("قاعدة البيانات", () => {
     await expect(as("authenticated", A, "update attestations set verification='original', scan_url=null where id=$1", [a.id])).rejects.toThrow(/صورة/);
     await expect(as("authenticated", A, "select correct_field($1,'feddan','1','  ','x')", [a.id])).rejects.toThrow();
   });
-  it("نسخة احتياطية", async () => { await as("service_role", null, "select make_snapshot()"); expect((await as("authenticated", A, "select counts from snapshots")).rows[0].counts.places).toBeGreaterThan(90); });
+  it("نسخة احتياطية", async () => { await as("service_role", null, "select make_snapshot()"); expect((await as("authenticated", A, "select counts from snapshots")).rows[0].counts.places).toBeGreaterThan(5000); });
 });

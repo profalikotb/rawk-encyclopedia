@@ -15,4 +15,7 @@ export function placeVerification(atts: Attestation[]): Verification {
   for (const v of ["conflict", "preliminary", "academic", "original"] as const) if (atts.some((a) => a.verification === v)) return v;
   return "missing";
 }
+export const pageRef = (p: string | null) => (p ? (/^\d/.test(p) ? `ص ${p}` : p) : "");
+/** عصور ما قبل العثمانيين: ما خلا «العصر الحديث». */
+export const isHistoric = (atts: Attestation[]) => atts.some((a) => a.era_id !== "modern");
 export const hasPoint = (p: Place): p is Place & { lat: number; lng: number } => p.lat != null && p.lng != null;

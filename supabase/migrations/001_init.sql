@@ -4,13 +4,13 @@ create or replace function public.is_admin() returns boolean language sql stable
 
 create table public.sources (id text primary key, title text not null, author text, kind text not null default 'primary', year text, url text, license text, note text, access text);
 create table public.eras (id text primary key, name text not null, ah text not null, ce text not null, sort int not null, kind text not null, note text);
-create table public.province_totals (province text primary key, ibra numeric, villages int, page int);
+create table public.province_totals (province text primary key, section text, ibra numeric, fraction text, villages int, page int, note text);
 create table public.places (
   id text primary key default gen_random_uuid()::text, name text not null check (btrim(name) <> ''), name_current text, governorate text, markaz text,
   status text not null default 'undetermined' check (status in ('continuing','extinct','unlocated','undetermined')),
   lat double precision check (lat between 21 and 32.5), lng double precision check (lng between 24 and 37.5),
   location_confidence text check (location_confidence in ('confirmed','probable')), location_source_id text references public.sources(id),
-  names jsonb not null default '[]', candidates jsonb not null default '[]', notes text,
+  latin text, parts text[] not null default '{}', names jsonb not null default '[]', candidates jsonb not null default '[]', notes text,
   review_state text not null default 'pending' check (review_state in ('approved','pending')), external_id text,
   created_at timestamptz not null default now(), updated_at timestamptz not null default now(),
   check ((lat is null) = (lng is null)), check (lat is null or location_source_id is not null));
@@ -19,12 +19,12 @@ create table public.attestations (
   id text primary key default gen_random_uuid()::text, place_id text not null references public.places(id) on delete cascade,
   era_id text not null references public.eras(id), year_ce int, source_id text not null references public.sources(id), page text, province text,
   feddan numeric check (feddan >= 0), rizaq numeric check (rizaq >= 0), ibra numeric check (ibra >= 0), ibra_note text, kharaj numeric check (kharaj >= 0), population int check (population >= 0),
-  holder text, tenure text[] not null default '{}', text text, raw_text text, variants jsonb not null default '[]', uncertain text[] not null default '{}', note text, scan_url text,
+  holder text, tenure text[] not null default '{}', text text, raw_text text, variants jsonb not null default '[]', uncertain text[] not null default '{}', note text, scan_url text, url text,
   verification text not null default 'preliminary' check (verification in ('original','academic','preliminary','conflict','missing')),
   updated_at timestamptz not null default now());
 create index on public.attestations (place_id);
 create table public.corrections (id text primary key default gen_random_uuid()::text, attestation_id text not null references public.attestations(id) on delete cascade, field text not null, original text not null, corrected text not null, corrected_on date not null default current_date, reference text not null check (btrim(reference) <> ''), by_whom text not null);
-create table public.texts (id text primary key default gen_random_uuid()::text, source_id text not null references public.sources(id), page int not null, content text not null, scan_url text, unique (source_id, page));
+create table public.texts (id text primary key default gen_random_uuid()::text, source_id text not null references public.sources(id), page int not null, content text not null, scan_url text, level int not null default 0, unique (source_id, page));
 
 -- طابور المراجعة: لا يصل أي استيراد إلى الجداول العامة إلا بعد approve_staged
 create table public.staged (id bigint generated always as identity primary key, batch text not null, label text not null, payload jsonb not null, match_place_id text references public.places(id) on delete set null,

@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link"; import { usePathname } from "next/navigation";
-const L = [["/search", "البحث"], ["/map", "الخريطة"], ["/stats", "الإحصاءات"], ["/reader", "نص المصدر"], ["/sources", "المصادر والمنهج"]];
+const L = [["/search", "البحث"], ["/map", "الخريطة"], ["/stats", "الإحصاءات"], ["/fiscal", "السجل المالي"], ["/modern", "السكان والتقسيم"], ["/reader", "نص التحفة"], ["/sources", "المصادر والمنهج"]];
 export function Nav() {
   const p = usePathname();
   const flip = () => { const d = document.documentElement; const t = d.dataset.theme === "dark" ? "light" : "dark"; d.dataset.theme = t; try { localStorage.setItem("theme", t); } catch {} };

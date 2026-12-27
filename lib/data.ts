@@ -1,6 +1,7 @@
 import "server-only";
 import { createClient } from "@supabase/supabase-js";
-import seed from "@/data/generated/dataset.json";
+import seed from "@/data/generated/dataset.mjs";
+import { hydrate } from "./hydrate.mjs";
 import { buildIndex, type Index } from "./search";
 import type { Dataset } from "./types";
 const TTL = 60_000;
@@ -18,7 +19,7 @@ export async function fetchAll(client: ReturnType<typeof createClient<any>>, tab
   }
 }
 async function load(): Promise<Store> {
-  const fallback = seed as unknown as Dataset;
+  const fallback = hydrate(seed);
   let data = fallback; let origin: "db" | "static" = "static";
   if (dbConfigured()) {
     try {

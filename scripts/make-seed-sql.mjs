@@ -1,5 +1,5 @@
-import fs from "node:fs";
-const d = JSON.parse(fs.readFileSync(new URL("../data/generated/dataset.json", import.meta.url), "utf8"));
+import fs from "node:fs"; import { hydrate } from "../lib/hydrate.mjs";
+const d = hydrate(JSON.parse(fs.readFileSync(new URL("../data/generated/dataset.json", import.meta.url), "utf8")));
 const T = { sources: d.sources, eras: d.eras, province_totals: d.provinceTotals, places: d.places, attestations: d.attestations, corrections: d.corrections, texts: d.texts };
 let out = "-- مولّد آليًا: npm run seed:sql — إعادة التنفيذ آمنة ولا تستبدل سجلًا قائمًا\n";
 for (const [t, rows] of Object.entries(T)) {
