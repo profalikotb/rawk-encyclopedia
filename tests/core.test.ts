@@ -90,3 +90,10 @@ describe("قاعدة البيانات", () => {
   });
   it("نسخة احتياطية", async () => { await as("service_role", null, "select make_snapshot()"); expect((await as("authenticated", A, "select counts from snapshots")).rows[0].counts.places).toBeGreaterThan(5000); });
 });
+
+describe("محمد رمزي، مركز طوخ", async () => {
+  const { RAMZI, IMG } = await import("../data/source/ramzi-tukh.mjs" as string); const extra = (await import("../data/generated/extra.json")).default as any; const { hydrate, ramziScan } = await import("../lib/hydrate.mjs"); const d = hydrate((await import("../data/generated/dataset.mjs")).default); const by = new Map(d.places.map((p) => [p.id, p]));
+  it("يغطي كل نواحي المركز ولا يزيد عليها", () => { const ids = d.attestations.filter((a) => a.source_id === "ramzi" && /مركز طوخ/.test(a.province ?? "")).map((a) => a.place_id).sort(); expect(Object.keys(extra.ramzi).sort()).toEqual(ids); expect(ids).toHaveLength(46); });
+  it("كل صفحة لها صورة مثبتة، وكل أصل موجود وبلا دوران", () => { for (const [k, r] of Object.entries<any>(RAMZI)) { for (const p of r.p) expect(IMG[p]).toBe(p + 46); const seen = new Set([k]); let x = r.from; while (x) { expect(by.has(`egl-${x}`)).toBe(true); expect(seen.has(String(x))).toBe(false); seen.add(String(x)); x = RAMZI[x]?.from; } } });
+  it("الأسماء القديمة قابلة للبحث ورابط الصورة صحيح", () => { expect(by.get("egl-140805")!.names.some((n) => n.name === "منية الشاميين" && n.source_id === "ramzi")).toBe(true); expect(d.attestations.find((a) => a.id === "egl-140801-Ramzī")!.scan_url).toBe(ramziScan(92)); expect(ramziScan(92)).toMatch(/_0092\.jp2\?ext=jpg$/); });
+});

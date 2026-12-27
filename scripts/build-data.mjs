@@ -1,6 +1,6 @@
 // يبني data/generated من: القيود المقابلة بالصورة + ملف الأستاذ الأصلي (data/source/legacy) + ما في data/extra.
 import fs from "node:fs"; import path from "node:path"; import { fileURLToPath } from "node:url";
-import { ENTRIES, LINKS, W } from "../data/source/tuhfa-p06-14.mjs"; import { sources, eras } from "../data/source/reference.mjs"; import { slim } from "../lib/hydrate.mjs";
+import { ENTRIES, LINKS, W } from "../data/source/tuhfa-p06-14.mjs"; import { RAMZI, IMG, TUHFA } from "../data/source/ramzi-tukh.mjs"; import { sources, eras } from "../data/source/reference.mjs"; import { slim } from "../lib/hydrate.mjs";
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), ".."), leg = (f) => JSON.parse(fs.readFileSync(path.join(root, "data/source/legacy", f), "utf8")); const COLLATED = "2026-12-27";
 const scan = (p) => `@${p}`;
 const nk = (s) => s.replace(/[\u064b-\u065f\u0640]/g, "").replace(/[إأآٱ]/g, "ا").replace(/[ىئ]/g, "ي").replace(/ؤ/g, "و").replace(/ة/g, "ه").replace(/ء/g, "").trim().split(/\s+/).map((w) => { if (w.length > 4 && w.startsWith("ال")) w = w.slice(2); return ["ميت", "منيه", "مني"].includes(w) ? "منيه" : w.replace(/^شبر[ياه]$/, "شبرا"); }).join(" ");
@@ -60,6 +60,15 @@ const census = leg("census2017.json"), G = (s) => nk(s.replace("الاسكندر
 for (const p of places) if (p._gov && p._markaz && p.name_current) push(cp, key(p._gov, p._markaz, p.name_current), p);
 for (const r of census) if (r[3] !== "الملحقات") push(cc, key(r[0], r[1], r[3]), r); let pop = 0;
 for (const [k, r] of cc) { const p = cp.get(k); if (r.length !== 1 || p?.length !== 1) continue; pop++; attestations.push({ id: `${p[0].id}-c2017`, place_id: p[0].id, era_id: "modern", year_ce: 2017, source_id: "census2017", province: `${r[0][0]}، ${r[0][1]}`, population: r[0][6], note: "رُبط لتطابق الاسم والمركز والمحافظة وانفراده فيها. النقل ثانوي.", verification: "preliminary" }); }
+/* 4ب) حقائق رمزي المقروءة من الصورة: الأسماء القديمة تدخل البحث، والوقائع تُعرض في البطاقة */
+const ramzi = {};
+for (const [k, r] of Object.entries(RAMZI)) {
+  const id = `egl-${k}`, p = P.get(id), a = at.get(`${id}-Ramzī`); if (!p || !a) throw new Error(`مادة رمزي بلا سجل: ${k}`); if (r.from && !P.get(`egl-${r.from}`)) throw new Error(`أصل مجهول: ${r.from}`);
+  const pg = /ص ([\d-]+)/.exec(a.page)?.[1]; if (pg !== r.p.join("-")) throw new Error(`صفحة رمزي مختلفة: ${k} ${pg}`); a.scan_url = `~${IMG[r.p[0]]}`;
+  for (const [name, where] of r.old ?? []) if (!p.names.some((n) => nk(n.name) === nk(name))) p.names.push({ name, kind: "alternative", source_id: "ramzi", ref: `ص ${r.p[0]}، عن: ${where}` });
+  ramzi[id] = { ...r, from: r.from && `egl-${r.from}`, pages: r.p.map((x) => [x, IMG[x]]) };
+}
+for (const t of TUHFA) { const o = { place_id: `egl-${t.id}`, source_id: "tuhfa", page: String(t.p), province: t.w, text: t.t, scan_url: scan(t.p), verification: "preliminary", note: "رُبط اعتمادًا على محمد رمزي، ق 2، ج 1، ص 44" }; attestations.push(slim({ ...o, id: `tuhfa-0${t.p}-${t.id}-mamluk-777`, era_id: "mamluk-777", ibra: t.ibra, holder: t.h1 }), slim({ ...o, id: `tuhfa-0${t.p}-${t.id}-mamluk-880`, era_id: "mamluk-880", holder: t.h2 })); }
 /* 5) نص الكتاب كاملًا؛ الصفحات المقابلة تُعرض بنصها المصحح */
 const texts = leg("book.json").map(([p, level, content]) => { const m = mine[p]; return { id: `tuhfa-${p}`, source_id: "tuhfa", page: p, level: m ? 5 : level, content: m ? m.map(([n, , t]) => `${n}: ${t}`).join("\n") : content.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660)), scan_url: scan(p) }; });
 const fiscal = leg("fiscal.json"), provinceTotals = fiscal.provinces.map(([n, section, villages, ibra, fraction, page, note]) => ({ province: n === "الضواحي" ? "ضواحي القاهرة" : n, section, villages, ibra, fraction: fraction || null, page, note: note || null }));
@@ -69,6 +78,6 @@ const extra = path.join(root, "data/extra"); if (fs.existsSync(extra)) for (cons
 const expect = ENTRIES.reduce((s, e) => s + (e.c?.length ?? 0), 0); if (corrections.length !== expect) throw new Error(`تصويبات مفقودة: ${corrections.length}/${expect}`);
 const out = path.join(root, "data/generated"); fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out, { recursive: true }); fs.mkdirSync(path.join(root, "public/data"), { recursive: true });
 const json = JSON.stringify(dataset); fs.writeFileSync(path.join(out, "dataset.mjs"), `export default JSON.parse(${JSON.stringify(json)});\n`); fs.writeFileSync(path.join(out, "dataset.d.mts"), "declare const d: unknown; export default d;\n"); fs.writeFileSync(path.join(out, "dataset.json"), json);
-fs.writeFileSync(path.join(out, "extra.json"), JSON.stringify({ aliases, fiscal, entryLinks: Object.fromEntries(Object.entries(mine).map(([p, l]) => [p, Object.fromEntries(l.map(([n, id]) => [n, id]))])) }));
+fs.writeFileSync(path.join(out, "extra.json"), JSON.stringify({ aliases, fiscal, ramzi, entryLinks: Object.fromEntries(Object.entries(mine).map(([p, l]) => [p, Object.fromEntries(l.map(([n, id]) => [n, id]))])) }));
 fs.copyFileSync(path.join(root, "data/source/legacy/census2017.json"), path.join(root, "public/data/census2017.json")); fs.copyFileSync(path.join(root, "data/source/legacy/units.json"), path.join(root, "public/data/units.json"));
 const n = (f) => places.filter(f).length; console.log(`أماكن ${places.length} | شهادات ${rec.length} | بإحداثيات ${n((p) => p.lat != null)} | مندثرة ${n((p) => p.status === "extinct")} | أسماء ابن مماتي ${new Set(rec.filter((a) => a.era_id === "salahi").map((a) => a.place_id)).size} (رُبط من قائمة الملف ${linked}/${mam.length}) | سكان ${pop} | تصويبات ${corrections.length} | ${(json.length / 1e6).toFixed(1)}MB`);
