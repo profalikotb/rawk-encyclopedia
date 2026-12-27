@@ -1,10 +1,10 @@
 "use client";
-import Link from "next/link"; import { useEffect, useMemo, useState } from "react"; import { MapLoader } from "./map-loader"; import { STATUS } from "@/lib/labels"; import { nameKey } from "@/lib/arabic"; import type { LayerDef, Pt } from "./atlas-map"; import type { Era, PlaceStatus } from "@/lib/types";
-type Row = { i: string; n: string; a?: number; o?: number; k: 0 | 1; s: PlaceStatus; v: string; e: 0 | 1 | 2; g: string | null; t: [number, number][]; r: number[] };
+import Link from "next/link"; import { useMemo, useState } from "react"; import { MapLoader } from "./map-loader"; import { STATUS } from "@/lib/labels"; import { nameKey } from "@/lib/arabic"; import type { LayerDef, Pt } from "./atlas-map"; import type { Era, PlaceStatus } from "@/lib/types";
+export type Row = { m: number; p?: number; i: string; n: string; a?: number; o?: number; k: 0 | 1; s: PlaceStatus; v: string; e: 0 | 1 | 2; g: string | null; t: [number, number][]; r: number[] };
 const LABEL = ["ابن مماتي أو النابلسي", "ابن دقماق أو ابن الجيعان", "المصادر الحديثة فقط"], VAR = ["--s2", "--s1", "--v-missing"];
-export function MapExplorer({ eras, layers }: { eras: Era[]; layers: LayerDef[] }) {
-  const [d, setD] = useState<{ provs: string[]; eras: string[]; rows: Row[] } | null>(null), [err, setErr] = useState(false), [era, setEra] = useState(""), [prov, setProv] = useState(""), [st, setSt] = useState(""), [modern, setModern] = useState(false), [q, setQ] = useState("");
-  const load = () => { setErr(false); fetch("/api/points").then((r) => { if (!r.ok) throw 0; return r.json(); }).then(setD).catch(() => setErr(true)); }; useEffect(load, []);
+export type PointData = { provs: string[]; eras: string[]; rows: Row[] };
+export function MapExplorer({ eras, layers, d, err, load }: { eras: Era[]; layers: LayerDef[]; d: PointData | null; err: boolean; load: () => void }) {
+  const [era, setEra] = useState(""), [prov, setProv] = useState(""), [st, setSt] = useState(""), [modern, setModern] = useState(false), [q, setQ] = useState("");
   const e = era && d ? d.eras.indexOf(era) : -1;
   const provs = useMemo(() => { if (!d) return []; const c = new Map<number, number>(); for (const r of d.rows) for (const x of new Set(r.t.filter(([a]) => e < 0 || a === e).map(([, b]) => b))) c.set(x, (c.get(x) ?? 0) + 1); return [...c].sort((a, b) => b[1] - a[1]); }, [d, e]);
   const rows = useMemo(() => { if (!d) return []; const k = nameKey(q), pi = prov ? d.provs.indexOf(prov) : -1, me = d.eras.indexOf("modern"); return d.rows.filter((r) => (modern || e === me || r.e < 2) && (e < 0 || r.r.includes(e)) && (pi < 0 || r.t.some(([a, b]) => b === pi && (e < 0 || a === e))) && (!st || r.s === st) && (!k || nameKey(r.n).includes(k))); }, [d, e, prov, st, modern, q]);

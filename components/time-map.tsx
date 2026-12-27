@@ -1,0 +1,17 @@
+"use client";
+import { useEffect, useMemo, useRef, useState } from "react"; import { MapLoader } from "./map-loader"; import { STEPS, stateAt, type State } from "@/lib/steps"; import { fmt } from "@/lib/arabic"; import type { Pt } from "./atlas-map"; import type { Row } from "./map-explorer";
+const ST: Record<State, { l: string; c: string; op: number; r: number }> = { new: { l: "أول ذكر لدينا", c: "--s2", op: 0.95, r: 4.4 }, kept: { l: "مذكورة من قبل وما زالت", c: "--s1", op: 0.9, r: 3.6 }, absent: { l: "غير واردة في هذا المصدر", c: "--v-missing", op: 0.28, r: 2.6 }, gone: { l: "مندرسة عند رمزي", c: "--v-conflict", op: 0.95, r: 4.6 } };
+const Z: Record<State, 0 | 1 | 2> = { absent: 2, kept: 1, new: 1, gone: 0 };
+export function TimeMap({ rows }: { rows: Row[] }) {
+  const [s, setS] = useState(0), [play, setPlay] = useState(false), t = useRef<ReturnType<typeof setTimeout> | null>(null), k = STEPS[s];
+  useEffect(() => { if (!play) return; t.current = setTimeout(() => { setS(s + 1); if (s + 1 >= STEPS.length - 1) setPlay(false); }, 2400); return () => { if (t.current) clearTimeout(t.current); }; }, [play, s]);
+  const { pts, n } = useMemo(() => { const n: Record<State, number> = { new: 0, kept: 0, absent: 0, gone: 0 }, pts: Pt[] = []; for (const r of rows) { if (!r.k || r.a == null) continue; const st = stateAt(r.m, s, r.s === "extinct"); if (!st) continue; n[st]++; const x = ST[st]; pts.push({ id: r.i, name: r.n, lat: r.a, lng: r.o!, known: true, first: Z[st], where: r.g ?? "", status: r.s, sty: { c: `var(${x.c})`, r: x.r, op: x.op }, line: x.l }); } return { pts, n }; }, [rows, s]);
+  const go = (i: number) => { setPlay(false); setS(i); };
+  return (<div className="grid gap-3"><div className="panel grid gap-3">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2"><button className="btn btn-p min-w-28" onClick={() => { if (!play && s === STEPS.length - 1) setS(0); setPlay(!play); }}>{play ? "إيقاف" : s === STEPS.length - 1 ? "أعد العرض" : "تشغيل"}</button><p aria-live="polite"><b className="text-xl">{k.t}</b>{k.ce && <span className="text-mute"> / {k.ce}</span>} <span className="font-medium">{k.name}</span></p></div>
+    <input type="range" min={0} max={STEPS.length - 1} step={1} value={s} onChange={(e) => go(+e.target.value)} aria-label="المحطة الزمنية" aria-valuetext={`${k.t} ${k.name}`} className="h-11 w-full accent-[var(--lapis)]" />
+    <div className="flex justify-between gap-1 text-[.72rem] text-mute md:text-sm">{STEPS.map((x, i) => <button key={x.t} onClick={() => go(i)} aria-pressed={i === s} className={`min-h-11 flex-1 leading-tight ${i === s ? "font-semibold text-lapis" : ""}`}>{x.t}</button>)}</div></div>
+    <div className="h-[58dvh] min-h-80 border border-line"><MapLoader points={pts} once /></div>
+    <ul className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm md:flex md:flex-wrap md:gap-x-6">{(Object.keys(ST) as State[]).filter((x) => n[x]).map((x) => <li key={x} className="flex items-center gap-2"><span className="h-3 w-3 shrink-0 rounded-full" style={{ background: `var(${ST[x].c})`, opacity: x === "absent" ? 0.5 : 1 }} /><span>{ST[x].l} <b className="num">{fmt(n[x])}</b></span></li>)}</ul>
+    <p className="max-w-[75ch] text-sm text-mute"><b>المصدر:</b> {k.src}. {k.note} «أول ذكر» يعني أقدم مصدر في الموسوعة، لا تاريخ نشأة القرية. الخريطة للمواضع ذات الإحداثيات فقط؛ ومن 519 قرية مندرسة لا يُعرف موقع إلا 92.</p></div>);
+}
