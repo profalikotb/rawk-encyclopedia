@@ -1,9 +1,9 @@
 import { getStore } from "@/lib/data"; import { VERIF, VERIF_ORDER } from "@/lib/labels"; import { Badge, Num } from "@/components/ui";
-export const metadata = { title: "المصادر والمنهج" }; export const dynamic = "force-dynamic";
-const K: Record<string, string> = { primary: "المصادر التاريخية", reference: "المعاجم المرجعية", academic: "الدراسات الأكاديمية", official: "المصادر الرسمية", gazetteer: "مصادر الإحداثيات والحدود" };
+export const metadata = { title: "المكتبة والمنهج" }; export const dynamic = "force-dynamic";
+const K: Record<string, string> = { primary: "المصادر التاريخية", reference: "المعاجم المرجعية", academic: "الدراسات الأكاديمية", official: "المصادر الرسمية", map: "الخرائط التاريخية", gazetteer: "مصادر الإحداثيات والحدود" };
 export default async function Page() {
   const { data: d } = await getStore(); const used = d.attestations.reduce((m, a) => m.set(a.source_id, (m.get(a.source_id) ?? 0) + 1), new Map<string, number>());
-  return (<div className="grid gap-8"><h1 className="text-2xl font-semibold">المصادر والمنهج</h1>
+  return (<div className="grid gap-8"><h1 className="text-2xl font-semibold">المكتبة والمنهج</h1><p className="-mt-6 max-w-[72ch]">ابحث داخل النص الكامل للتحفة السنية من <a className="text-lapis underline" href="/reader">قارئ النصوص</a>، وصورة كل صفحة بجوار نصها. وتصل من بطاقة كل قرية إلى الصفحات التي تذكرها مباشرة.</p>
     <section className="max-w-[72ch]"><h2 className="text-xl">حدود المعرفة</h2><p className="mt-2">لم يصل سجل الروك الصلاحي الأصلي كاملًا. لذلك لا يُنسب رقم إلى سنة 572هـ إلا بنص صريح، وتقتصر شواهد ذلك العصر هنا على أسماء النواحي وأعمالها عند ابن مماتي.</p><p className="mt-2">لا يُملأ أي فراغ بالتقدير. الرقم الملتبس في الصورة يُترك بلا قيمة ويُذكر سبب ذلك، وتشابه الاسمين يُعرض اقتراحًا ولا يثبت موقعًا.</p></section>
     <section><h2 className="text-xl">حالات التحقق</h2><ul className="mt-2">{VERIF_ORDER.map((v) => <li key={v} className="grid grid-cols-[9rem_1fr] gap-3 border-b border-line py-2"><Badge v={v} /><span>{VERIF[v].long}{v === "original" && "؛ لا يُمنح آليًا"}</span></li>)}</ul></section>
     <section className="max-w-[72ch]"><h2 className="text-xl">كيف رُبطت المصادر</h2><p className="mt-2">ربط الاسم القديم بالحديث مأخوذ من فهرس EGYLandscape، ومعرّفه محفوظ في كل سجل. قيود التحفة السنية المالية رُبطت به بالاسم ورقم الصفحة معًا. والمحافظة الحالية محسوبة من الإحداثيات داخل حدود مبسطة، فقد تخطئ عند الأطراف.</p><p className="mt-2">أسماء ابن مماتي التي تعذر ربطها بيقين بقيت سجلات مستقلة، وقد تكرر موضعًا مسجلًا باسم آخر.</p></section>

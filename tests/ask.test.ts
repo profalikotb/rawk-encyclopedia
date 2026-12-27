@@ -1,0 +1,16 @@
+import { describe, expect, it } from "vitest"; import seed from "../data/generated/dataset.mjs"; import extra from "../data/generated/extra.json"; import pop from "../data/source/population.json"; import { hydrate } from "../lib/hydrate.mjs"; import { buildIndex } from "../lib/search"; import { ask, EXAMPLES } from "../lib/ask"; import { gaps, hijriToCE, parseWhen, timeline } from "../lib/timeline";
+const d = hydrate(seed), ix = buildIndex(d), ctx = { d, ix, ramzi: (extra as any).ramzi, gov: pop as any }, A = (q: string) => ask(q, ctx)!; const by = new Map(d.places.map((p) => [p.id, p]));
+if (process.env.SHOW) for (const q of [...EXAMPLES, ...process.env.SHOW.split("|")]) { const a = A(q); console.log(`\n؟ ${q}\n= ${a.title} [${a.ok}] ${a.total ?? a.lines.length} ${a.also?.map((x) => x.name + "/" + x.where).join("، ") ?? ""}\n` + a.lines.slice(0, 5).map((l) => ` - ${l.place?.name ?? ""} | ${l.text} | ${l.ref}`).join("\n") + `\n ! ${a.notes.join(" ")}`); }
+describe("مساعد الأسئلة", () => {
+  it("كل مثال معروض يُجاب، وكل سطر معه مرجع", () => { for (const q of EXAMPLES) { const a = A(q); expect(a.ok, q).toBe(true); expect(a.lines.length, q).toBeGreaterThan(0); for (const l of a.lines) expect(l.ref, `${q}: ${l.text}`).toBeTruthy(); } });
+  it("التبعية القديمة والحديثة تطابق السجلات", () => { const a = A("ما القرى التي كانت تابعة للشرقية وأصبحت تابعة للقليوبية؟"); for (const l of a.lines) { expect(by.get(l.place!.id)!.governorate).toBe("القليوبية"); expect(d.attestations.some((x) => x.place_id === l.place!.id && x.province === "الشرقية" && x.era_id !== "modern")).toBe(true); } });
+  it("سؤال المصدر لا يخلط مصدرًا بآخر", () => { const a = A("ماذا ذكر ابن مماتي عن طوخ؟"); expect(a.title).toContain("ابن مماتي"); expect(a.lines.every((l) => l.ref.startsWith("قوانين الدواوين"))).toBe(true); expect(a.lines[0].text).toContain("طوخ مجول"); });
+  it("الأرقام منقولة كما هي", () => { const a = A("ما عبرة طحورية؟"); expect(a.lines.some((l) => l.text.includes("8,400"))).toBe(true); });
+  it("لا يجيب بتخمين", () => { for (const q of ["ما أفضل مطعم؟", "كم سعر الذهب اليوم؟", "؟؟"]) { const a = ask(q, ctx); expect(a === null || a.ok === false, q).toBe(true); } const n = A("ماذا ذكر النابلسي عن طوخ؟"); expect(n.ok).toBe(false); expect(n.lines).toHaveLength(0); });
+});
+describe("الخط الزمني", () => {
+  it("التواريخ", () => { expect(hijriToCE(572)).toBe(1176); expect(hijriToCE(715)).toBe(1315); expect(parseWhen("10 رجب 926هـ")!.y).toBe(1520); expect(Math.floor(parseWhen("04/02/1932م")!.y)).toBe(1932); expect(parseWhen("1903م")!.y).toBe(1903); });
+  it("كل وقائع رمزي قابلة للتأريخ والترتيب", () => { for (const r of Object.values<any>((extra as any).ramzi)) for (const [t] of r.ev ?? []) expect(parseWhen(t), t).not.toBeNull(); });
+  it("مرتب، ولكل لحظة مصدر", () => { for (const id of ["egl-140801", "egl-140518", "egl-140501", "egl-130403_1"]) { const r = ix.rows.find((x) => x.place.id === id)!; const t = timeline(d, r.place, r.atts, (extra as any).ramzi[id]); expect(t.length).toBeGreaterThan(1); for (let i = 1; i < t.length; i++) expect(t[i].y).toBeGreaterThanOrEqual(t[i - 1].y); expect(t.every((m) => m.src && m.text)).toBe(true); } });
+  it("النواقص يُصرح بها", () => { const r = ix.rows.find((x) => x.place.id === "egl-140801")!; expect(gaps(r.place, r.atts, undefined, undefined)).toContain("الخراج المحصّل"); });
+});

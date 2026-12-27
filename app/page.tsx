@@ -6,9 +6,9 @@ export default async function Home() {
   const hist = index.rows.filter((r) => isHistoric(r.atts)).length, mam = index.rows.filter((r) => r.atts.some((x) => x.era_id === "salahi")).length;
   return (<div className="grid gap-10">
     <section className="-mx-4 -mt-6 px-4 py-12 text-white md:px-10" style={{ background: "var(--hero)" }}>
-      <h1 className="text-3xl font-semibold md:text-5xl">موسوعة الروك الصلاحي</h1>
-      <p className="mt-3 max-w-[46ch] text-lg text-[#d5deeb]">الأطلس التاريخي والجغرافي والاقتصادي للقرى المصرية عبر العصور</p>
-      <div className="mt-7 max-w-2xl"><SearchBox big /></div>
+      <h1 className="text-3xl font-semibold md:text-5xl">الموسوعة التاريخية والجغرافية للبلاد المصرية</h1>
+      <p className="mt-3 max-w-[46ch] text-lg text-[#d5deeb]">من الروك الصلاحي إلى العصر الحديث</p>
+      <div className="mt-7 max-w-2xl"><SearchBox big /></div><p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[#d5deeb]"><Link className="underline" href="/ask">اسأل الموسوعة سؤالًا</Link><Link className="underline" href="/maps">قارن خرائط 1914 باليوم</Link></p>
       <p className="mt-4 text-[#d5deeb]"><span className="num">{fmt(d.places.length)}</span> موضعًا، منها <span className="num">{fmt(hist)}</span> في مصادر أيوبية ومملوكية، و<span className="num">{fmt(mam)}</span> عند ابن مماتي قرب زمن صلاح الدين.</p>
     </section>
     {sample && <section className="grid gap-6 md:grid-cols-[1.15fr_1fr] md:items-start">

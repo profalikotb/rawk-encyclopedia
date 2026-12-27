@@ -1,0 +1,13 @@
+import Link from "next/link"; import { getStore } from "@/lib/data"; import { ask, EXAMPLES } from "@/lib/ask"; import { fmt } from "@/lib/arabic"; import extra from "@/data/generated/extra.json"; import pop from "@/data/source/population.json";
+export const metadata = { title: "اسأل الموسوعة" }; export const dynamic = "force-dynamic";
+export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
+  const q = String((await searchParams).q ?? "").slice(0, 200), { data: d, index: ix } = await getStore(); const a = q ? ask(q, { d, ix, ramzi: extra.ramzi as any, gov: pop as any }) : null;
+  return (<div className="grid gap-5"><div><h1 className="text-2xl font-semibold">اسأل الموسوعة</h1><p className="mt-1 max-w-[70ch] text-mute">إجابات من سجلات الموسوعة وحدها، ومع كل سطر مرجعه. إذا لم يوجد شاهد قال ذلك ولم يخمّن.</p></div>
+    <form className="flex gap-2"><input className="inp" name="q" defaultValue={q} placeholder="مثال: ماذا ذكر ابن مماتي عن طوخ؟" aria-label="سؤالك" autoComplete="off" /><button className="btn btn-p">اسأل</button></form>
+    {q && !a && <p className="panel">اكتب سؤالًا فيه اسم قرية أو محافظة أو مصدر.</p>}
+    {a && <section className="ledger" aria-live="polite"><h2 className="font-sans! text-xl font-semibold">{a.title}{a.total != null && a.total > 0 && <span className="text-mute"> ({fmt(a.total)})</span>}</h2>{a.lead && <p className="text-mute">{a.lead}</p>}
+      {!!a.lines.length && <ul className="mt-2">{a.lines.map((l, i) => <li key={i} className="border-b border-line py-2">{l.place && <><Link className="font-medium text-lapis underline" href={`/place/${l.place.id}`}>{l.place.name}</Link>{l.text && ": "}</>}{l.text}<span className="block text-sm text-mute">{l.href ? <a className="underline" href={l.href} target="_blank" rel="noreferrer">{l.ref}</a> : l.ref}</span></li>)}</ul>}
+      {a.total != null && a.total > a.lines.length && <p className="mt-2 text-sm">يظهر هنا {fmt(a.lines.length)} من {fmt(a.total)}.</p>}{a.notes.map((n) => <p key={n} className="mt-2 text-sm text-mute">{n}</p>)}{a.more && <Link className="btn mt-3" href={a.more.href}>{a.more.label}</Link>}
+      {!!a.also?.length && <div className="mt-3 flex flex-wrap items-center gap-2 text-sm"><span className="text-mute">مواضع أخرى بالاسم نفسه:</span>{a.also.map((x) => <Link key={x.id} className="btn" href={`/place/${x.id}`}>{x.name}<span className="text-mute">{x.where}</span></Link>)}</div>}</section>}
+    <section><h2 className="text-lg">أمثلة</h2><ul className="mt-2 flex flex-wrap gap-2">{EXAMPLES.map((e) => <li key={e}><Link className="btn !h-auto text-start !whitespace-normal" href={`/ask?q=${encodeURIComponent(e)}`}>{e}</Link></li>)}</ul></section></div>);
+}

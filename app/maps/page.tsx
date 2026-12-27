@@ -1,0 +1,11 @@
+import Link from "next/link"; import { getStore } from "@/lib/data"; import { search } from "@/lib/search"; import { hasPoint } from "@/lib/labels"; import { CompareLoader } from "@/components/compare-loader";
+export const metadata = { title: "خرائط 1914 واليوم" }; export const dynamic = "force-dynamic";
+export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
+  const sp = await searchParams, { data: d, index } = await getStore(); const q = String(sp.q ?? "").trim().slice(0, 80); const hits = q ? search(index, { q }).filter((h) => hasPoint(h.place)).slice(0, 8) : []; const p = d.places.find((x) => x.id === sp.place) ?? hits[0]?.place ?? d.places.find((x) => x.id === "egl-140801") ?? null; const spot = p && hasPoint(p) ? { id: p.id, name: p.name, lat: p.lat, lng: p.lng } : null;
+  return (<div className="grid gap-4"><div><h1 className="text-2xl font-semibold">خرائط 1914 واليوم</h1><p className="mt-1 max-w-[70ch] text-mute">أطلس مصلحة المساحة بمقياس 1:50000 فوق الخريطة الحديثة. اسحب الفاصل لترى ما تغير.</p></div>
+    <form className="flex gap-2"><input className="inp" name="q" defaultValue={q} placeholder="اذهب إلى قرية" aria-label="اذهب إلى قرية" /><button className="btn btn-p">اذهب</button></form>
+    {q && !hits.length && <p className="panel">لا توجد قرية بهذا الاسم لها إحداثيات.</p>}{hits.length > 1 && <div className="flex flex-wrap items-center gap-2 text-sm"><span className="text-mute">أتقصد:</span>{hits.slice(0, 6).map((h) => <Link key={h.place.id} className="btn" href={`/maps?place=${h.place.id}&q=${encodeURIComponent(q)}`}>{h.place.name}<span className="text-mute">{h.place.governorate}</span></Link>)}</div>}
+    <CompareLoader key={spot?.id ?? "x"} spot={spot} center={spot ? [spot.lat, spot.lng] : [30.36, 31.2]} />
+    {spot && <p>الدائرة الحمراء عند <Link className="text-lapis underline" href={`/place/${spot.id}`}>{spot.name}</Link>، وموقعها من EGYLandscape.</p>}
+    <section className="max-w-[72ch] text-sm text-mute"><p>اللوحات 1906–1919م، ونُشرت مجموعة سنة 1914م. أُسقطت هنا 138 لوحة من 165 بشبكتها المطبوعة، وقد ينحرف الموضع نحو 100 متر. اللوحات الباقية لمناطق صحراوية أو بلا قرى مسجلة. لا تصلح هذه الخريطة لإثبات حدود أو ملكية.</p><p className="mt-1">الصور من مجموعة David Rumsey، مكتبات ستانفورد، برخصة CC BY-NC-SA 3.0.</p></section></div>);
+}
