@@ -8,7 +8,7 @@ export const VERIF: Record<Verification, { label: string; long: string; icon: st
 };
 export const VERIF_ORDER: Verification[] = ["original", "academic", "preliminary", "conflict", "missing"];
 export const STATUS: Record<PlaceStatus, string> = { continuing: "مستمرة", extinct: "مندثرة", unlocated: "غير محددة الموقع", undetermined: "لم يُحسم" };
-export const FIELD: Record<string, string> = { feddan: "المساحة (فدان تاريخي)", rizaq: "الرزق (فدان تاريخي)", ibra: "العبرة (دينار جيشي)", kharaj: "الخراج المحصّل", population: "السكان", holder: "صاحب الجهة", name: "الاسم", ibra_note: "العبرة" };
+export const FIELD: Record<string, string> = { feddan: "المساحة (فدان تاريخي)", rizaq: "الرزق (فدان تاريخي)", ibra: "العبرة (دينار جيشي)", kharaj: "الخراج المحصّل", population: "السكان", holder: "صاحب الجهة", name: "الاسم", place: "الربط بالقرية", ibra_note: "العبرة" };
 /** أسوأ حالة تحكم على السجل: اختلاف ← أولي ← أكاديمي ← أصل. */
 export function placeVerification(atts: Attestation[]): Verification {
   if (!atts.length) return "missing";
