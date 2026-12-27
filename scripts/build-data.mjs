@@ -1,6 +1,9 @@
 // يبني data/generated من: القيود المقابلة بالصورة + ملف الأستاذ الأصلي (data/source/legacy) + ما في data/extra.
 import fs from "node:fs"; import path from "node:path"; import { fileURLToPath } from "node:url";
 import { ENTRIES, LINKS, W } from "../data/source/tuhfa-p06-14.mjs"; import * as TUKH from "../data/source/ramzi-tukh.mjs"; import * as SHIBIN from "../data/source/ramzi-shibin.mjs"; import { MOVES } from "../data/source/moves.mjs"; import { sources, eras } from "../data/source/reference.mjs"; import { slim } from "../lib/hydrate.mjs";
+/* المحافظة من رمز EGYLandscape (أول رقمين = الرمز الرسمي)، لا من حدود مبسطة تخطئ عند الأطراف. أرمنت وإسنا انتقلا من قنا إلى الأقصر. */
+const GOV = { "01": "القاهرة", "02": "الإسكندرية", "03": "بورسعيد", "04": "السويس", 11: "دمياط", 12: "الدقهلية", 13: "الشرقية", 14: "القليوبية", 15: "كفر الشيخ", 16: "الغربية", 17: "المنوفية", 18: "البحيرة", 19: "الإسماعيلية", 21: "الجيزة", 22: "بني سويف", 23: "الفيوم", 24: "المنيا", 25: "أسيوط", 26: "سوهاج", 27: "قنا", 28: "أسوان", 29: "الأقصر", 31: "البحر الأحمر", 32: "الوادي الجديد", 33: "مطروح", 34: "شمال سيناء", 35: "جنوب سيناء" };
+const govOf = (id) => { const c = /^egl-(\d{2})(\d{2})/.exec(id); return !c ? null : c[1] === "27" && ["04", "05"].includes(c[2]) ? "الأقصر" : GOV[c[1]] ?? null; };
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), ".."), leg = (f) => JSON.parse(fs.readFileSync(path.join(root, "data/source/legacy", f), "utf8")); const COLLATED = "2026-12-27";
 const scan = (p) => `@${p}`;
 const nk = (s) => s.replace(/[\u064b-\u065f\u0640]/g, "").replace(/[إأآٱ]/g, "ا").replace(/[ىئ]/g, "ي").replace(/ؤ/g, "و").replace(/ة/g, "ه").replace(/ء/g, "").trim().split(/\s+/).map((w) => { if (w.length > 4 && w.startsWith("ال")) w = w.slice(2); return ["ميت", "منيه", "مني"].includes(w) ? "منيه" : w.replace(/^شبر[ياه]$/, "شبرا"); }).join(" ");
@@ -25,7 +28,7 @@ for (const r of leg("gazetteer.json")) {
   for (const [c, n] of Object.entries(by(r[2]))) add(none(n), "alternative", SRC.find((s) => s[1] === c)?.[3] ?? "egylandscape");
   if (!names.length) add((r[1].split("(")[0].trim() || r[11].split("(")[0].trim() || r[0]), "principal", "egylandscape");
   const gone = st["رمزي"] === "مندرس"; const main = none(r[18]) ?? none(r[17]) ?? names[0].name, old = names.find((n) => n.kind === "principal")?.name;
-  const p = { id, name: gone && old ? old : main, name_current: gone ? null : modern, governorate: r.at(-1), status: gone ? "extinct" : r[21] === "unlocated" ? "unlocated" : modern ? "continuing" : "undetermined", lat: r[20]?.[0] ?? null, lng: r[20]?.[1] ?? null, location_confidence: r[20] ? "probable" : null, location_source_id: r[20] ? "egylandscape" : null, latin: [...new Set([r[11], r[12]].filter(Boolean).join(", ").replace(/\s*\([^)]*\)/g, "").split(/\s*[,،]\s*/).filter(Boolean))].join(", "), names, notes: r[8] ? `${r[8]} (${r[9] || "EGYLandscape"})` : null, external_id: r[0], _markaz: none(dist["رمزي"]), _gov: r.at(-1) };
+  const p = { id, name: gone && old ? old : main, name_current: gone ? null : modern, governorate: govOf(id), status: gone ? "extinct" : r[21] === "unlocated" ? "unlocated" : modern ? "continuing" : "undetermined", lat: r[20]?.[0] ?? null, lng: r[20]?.[1] ?? null, location_confidence: r[20] ? "probable" : null, location_source_id: r[20] ? "egylandscape" : null, latin: [...new Set([r[11], r[12]].filter(Boolean).join(", ").replace(/\s*\([^)]*\)/g, "").split(/\s*[,،]\s*/).filter(Boolean))].join(", "), names, notes: r[8] ? `${r[8]} (${r[9] || "EGYLandscape"})` : null, external_id: r[0], _markaz: none(dist["رمزي"]), _gov: govOf(id) };
   places.push(p); P.set(id, p);
 }
 /* 2) أسماء ابن مماتي المدونة في الملف الأصلي: تُربط بالصفحة والاسم والعمل، وما لم يُربط يبقى سجلًا مستقلًا */
