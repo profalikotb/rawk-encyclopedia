@@ -1,6 +1,6 @@
 // يبني data/generated من: القيود المقابلة بالصورة + ملف الأستاذ الأصلي (data/source/legacy) + ما في data/extra.
 import fs from "node:fs"; import path from "node:path"; import { fileURLToPath } from "node:url";
-import { ENTRIES, LINKS, W } from "../data/source/tuhfa-p06-14.mjs"; import * as TUKH from "../data/source/ramzi-tukh.mjs"; import * as SHIBIN from "../data/source/ramzi-shibin.mjs"; import { MOVES } from "../data/source/moves.mjs"; import { sources, eras } from "../data/source/reference.mjs"; import { slim } from "../lib/hydrate.mjs";
+import { ENTRIES, LINKS, W } from "../data/source/tuhfa-p06-14.mjs"; import * as TUKH from "../data/source/ramzi-tukh.mjs"; import * as SHIBIN from "../data/source/ramzi-shibin.mjs"; import { MOVES } from "../data/source/moves.mjs"; import { sources, eras } from "../data/source/reference.mjs"; import { slim } from "../lib/hydrate.mjs"; import { linkCensus } from "./link-census.mjs";
 /* المحافظة من رمز EGYLandscape (أول رقمين = الرمز الرسمي)، لا من حدود مبسطة تخطئ عند الأطراف. أرمنت وإسنا انتقلا من قنا إلى الأقصر. */
 const GOV = { "01": "القاهرة", "02": "الإسكندرية", "03": "بورسعيد", "04": "السويس", 11: "دمياط", 12: "الدقهلية", 13: "الشرقية", 14: "القليوبية", 15: "كفر الشيخ", 16: "الغربية", 17: "المنوفية", 18: "البحيرة", 19: "الإسماعيلية", 21: "الجيزة", 22: "بني سويف", 23: "الفيوم", 24: "المنيا", 25: "أسيوط", 26: "سوهاج", 27: "قنا", 28: "أسوان", 29: "الأقصر", 31: "البحر الأحمر", 32: "الوادي الجديد", 33: "مطروح", 34: "شمال سيناء", 35: "جنوب سيناء" };
 const govOf = (id) => { const c = /^egl-(\d{2})(\d{2})/.exec(id); return !c ? null : c[1] === "27" && ["04", "05"].includes(c[2]) ? "الأقصر" : GOV[c[1]] ?? null; };
@@ -65,11 +65,9 @@ ENTRIES.forEach((e, idx) => {
   };
   mk("nasiri", { feddan: e.f ?? null, rizaq: e.r ?? null }); mk("mamluk-777", { ibra: e.i1 ?? null, holder: e.h1 ?? null }); mk("mamluk-880", { ibra: e.i2 ?? null, ibra_note: e.n2 ?? null, holder: e.h2 ?? null, tenure: e.x ?? [] });
 });
-/* 4) تعداد 2017: يُربط فقط عند تطابق الاسم والمحافظة والمركز مع انفراد الاسم في الطرفين */
-const census = leg("census2017.json"), G = (s) => nk(s.replace("الاسكندرية", "الإسكندرية")), key = (g, m, n) => [G(g), nk(m.replace(/^(مركز|قسم)\s+(أول|ثان|ثاني)?\s*/, "")), nk(n)].join("|"); const cp = new Map(), cc = new Map(); const push = (m, k, v) => m.set(k, [...(m.get(k) ?? []), v]);
-for (const p of places) if (p._gov && p._markaz && p.name_current) push(cp, key(p._gov, p._markaz, p.name_current), p);
-for (const r of census) if (r[3] !== "الملحقات") push(cc, key(r[0], r[1], r[3]), r); let pop = 0;
-for (const [k, r] of cc) { const p = cp.get(k); if (r.length !== 1 || p?.length !== 1) continue; pop++; attestations.push({ id: `${p[0].id}-c2017`, place_id: p[0].id, era_id: "modern", year_ce: 2017, source_id: "census2017", province: `${r[0][0]}، ${r[0][1]}`, population: r[0][6], note: "رُبط لتطابق الاسم والمركز والمحافظة وانفراده فيها. النقل ثانوي.", verification: "preliminary" }); }
+/* 4) تعداد 2017 لكل القرى: قواعد الربط في link-census.mjs */
+const census = JSON.parse(fs.readFileSync(path.join(root, "data/source/census2017.json"), "utf8")), { links: cl, review: cr } = linkCensus(census, places); const pop = cl.size;
+for (const [id, { i, why }] of cl) { const r = census[i]; attestations.push({ id: `${id}-c2017`, place_id: id, era_id: "modern", year_ce: 2017, source_id: "census2017", province: `${r[0]}، ${r[1]}`, population: r[6], note: `في التعداد: ${r[3]} (${r[2]}). ذكور ${r[4]}، إناث ${r[5]}. أساس الربط: ${why}.`, verification: "preliminary" }); }
 /* 4ب) حقائق رمزي المقروءة من الصورة: الأسماء القديمة تدخل البحث، والوقائع تُعرض في البطاقة */
 const ramzi = {};
 for (const { RAMZI, IMG } of [TUKH, SHIBIN]) for (const [k, r] of Object.entries(RAMZI)) {
@@ -89,5 +87,6 @@ const expect = ENTRIES.reduce((s, e) => s + (e.c?.length ?? 0), 0) + MOVES.reduc
 const out = path.join(root, "data/generated"); fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out, { recursive: true }); fs.mkdirSync(path.join(root, "public/data"), { recursive: true });
 const json = JSON.stringify(dataset); fs.writeFileSync(path.join(out, "dataset.mjs"), `export default JSON.parse(${JSON.stringify(json)});\n`); fs.writeFileSync(path.join(out, "dataset.d.mts"), "declare const d: unknown; export default d;\n"); fs.writeFileSync(path.join(out, "dataset.json"), json);
 fs.writeFileSync(path.join(out, "extra.json"), JSON.stringify({ aliases: { ...aliases, ...merged }, fiscal, ramzi, entryLinks: Object.fromEntries(Object.entries(mine).map(([p, l]) => [p, Object.fromEntries(l.map(([n, id]) => [n, id]))])) }));
-fs.copyFileSync(path.join(root, "data/source/legacy/census2017.json"), path.join(root, "public/data/census2017.json")); fs.copyFileSync(path.join(root, "data/source/legacy/units.json"), path.join(root, "public/data/units.json"));
+fs.copyFileSync(path.join(root, "data/source/census2017.json"), path.join(root, "public/data/census2017.json"));
+fs.writeFileSync(path.join(root, "public/data/census-review.json"), JSON.stringify(cr.map(([p, c, why]) => [p._gov, p._markaz ?? "", p.name_current, why, c.map((i) => `${census[i][3]} (${census[i][1]}): ${census[i][6].toLocaleString("en-US")}`).join("؛ "), p.id]))); fs.copyFileSync(path.join(root, "data/source/legacy/units.json"), path.join(root, "public/data/units.json"));
 const n = (f) => places.filter(f).length; console.log(`أماكن ${places.length} | شهادات ${rec.length} | بإحداثيات ${n((p) => p.lat != null)} | مندثرة ${n((p) => p.status === "extinct")} | أسماء ابن مماتي ${new Set(rec.filter((a) => a.era_id === "salahi").map((a) => a.place_id)).size} (رُبط من قائمة الملف ${linked}/${mam.length}) | سكان ${pop} | تصويبات ${corrections.length} | ${(json.length / 1e6).toFixed(1)}MB`);
