@@ -1,0 +1,20 @@
+import Link from "next/link"; import { getStore } from "@/lib/data"; import { fmt } from "@/lib/arabic"; import { SearchBox } from "@/components/search-box"; import { Badge } from "@/components/ui"; import { placeVerification } from "@/lib/labels";
+export const dynamic = "force-dynamic";
+export default async function Home() {
+  const { data: d, index } = await getStore();
+  const sample = index.rows.find((r) => r.place.name.startsWith("طوخ مجول")) ?? index.rows[0]; const a = sample?.atts;
+  const provinces = [...new Set(d.attestations.map((x) => x.province).filter(Boolean))];
+  return (<div className="grid gap-10">
+    <section className="-mx-4 -mt-6 px-4 py-12 text-white md:px-10" style={{ background: "var(--hero)" }}>
+      <h1 className="text-3xl font-semibold md:text-5xl">موسوعة الروك الصلاحي</h1>
+      <p className="mt-3 max-w-[46ch] text-lg text-[#d5deeb]">الأطلس التاريخي والجغرافي والاقتصادي للقرى المصرية عبر العصور</p>
+      <div className="mt-7 max-w-2xl"><SearchBox big /></div>
+      <p className="mt-4 text-[#d5deeb]"><span className="num">{fmt(d.places.length)}</span> ناحية من {provinces.length > 3 ? `${fmt(provinces.length)} إقليمًا` : (provinces as string[]).join("، ")}، ولكل رقم صفحته المصورة.</p>
+    </section>
+    {sample && <section className="grid gap-6 md:grid-cols-[1.15fr_1fr] md:items-start">
+      <article className="ledger"><h2 className="orn text-center font-sans! text-xl font-semibold">{sample.place.name}</h2><p className="naskh mt-3">{a[0]?.text}</p><div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3 text-sm"><span className="text-mute">التحفة السنية، ص {a[0]?.page}</span><Badge v={placeVerification(a)} /><Link className="btn" href={`/place/${sample.place.id}`}>افتح البطاقة</Link></div></article>
+      <div><h2 className="text-2xl">كيف يُقرأ القيد</h2><p className="mt-2 max-w-[60ch]">القيد الواحد يجمع ثلاثة أزمنة: المساحة من الروك الناصري سنة 715هـ، و«كانت» لعهد الأشرف شعبان سنة 777هـ، و«الآن» لعصر المؤلف نحو سنة 880هـ. تفصل الموسوعة بينها ولا تجمعها في رقم واحد.</p>
+        <p className="mt-3 max-w-[60ch]">والعبرة تقدير لدخل الناحية بالدينار الجيشي، وليست خراجًا حُصِّل فعلًا.</p></div></section>}
+    <section><h2 className="text-2xl">الروكات والسجلات</h2><ol className="mt-3 border-t border-line">{d.eras.map((e) => { const n = new Set(d.attestations.filter((x) => x.era_id === e.id).map((x) => x.place_id)).size; return (<li key={e.id} className="grid gap-1 border-b border-line py-4 md:grid-cols-[13rem_1fr_8rem] md:gap-5"><div><h3 className="text-lg font-medium">{e.name}</h3><p className="text-sm text-mute">{e.ah} / {e.ce}</p></div><p className="max-w-[65ch]">{e.note}</p><p className="md:text-end">{n ? <Link href={`/search?era=${e.id}`} className="text-lapis underline"><span className="num">{fmt(n)}</span> سجل</Link> : <span className="text-mute">لا سجلات بعد</span>}</p></li>); })}</ol></section>
+  </div>);
+}

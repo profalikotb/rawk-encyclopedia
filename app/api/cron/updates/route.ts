@@ -1,0 +1,3 @@
+import { cronGuard, service } from "@/lib/server-admin"; import { findUpdates } from "@/lib/updates";
+export const dynamic = "force-dynamic"; export const maxDuration = 60;
+export async function GET(r: Request) { const no = cronGuard(r); if (no) return no; const { found, errors } = await findUpdates(); if (found.length) { const { error } = await service().from("source_updates").upsert(found, { onConflict: "provider,external_id", ignoreDuplicates: true }); if (error) return Response.json({ error: error.message }, { status: 500 }); } if (errors.length) console.error("updates", errors); return Response.json({ found: found.length, errors }, { status: !found.length && errors.length ? 502 : 200 }); }

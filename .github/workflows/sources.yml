@@ -1,0 +1,30 @@
+name: جلب المصادر الخارجية
+on:
+  workflow_dispatch:
+    inputs:
+      source: { description: المصدر, type: choice, options: [tuhfa, egylandscape], default: tuhfa }
+      from: { description: من صفحة (التحفة), default: "15" }
+      to: { description: إلى صفحة (التحفة), default: "200" }
+permissions: { contents: write, pull-requests: write }
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - if: inputs.source == 'tuhfa'
+        env: { FROM: "${{ inputs.from }}", TO: "${{ inputs.to }}" }
+        run: npm run harvest:tuhfa -- "$FROM" "$TO"
+      - if: inputs.source == 'egylandscape'
+        run: npm run fetch:egylandscape
+      - run: npm test
+      - name: فتح طلب مراجعة
+        env: { GH_TOKEN: "${{ github.token }}", SRC: "${{ inputs.source }}" }
+        run: |
+          B="data/$SRC-${{ github.run_id }}"
+          git config user.name rawk-bot && git config user.email rawk-bot@users.noreply.github.com
+          git checkout -b "$B" && git add data/extra data/layers.json && { [ ! -d public/layers ] || git add public/layers; }
+          git commit -m "بيانات: $SRC" && git push origin "$B"
+          gh pr create --title "بيانات للمراجعة: $SRC" --body "مستوردة آليًا. راجع الأعداد والتحذيرات قبل الدمج؛ الدمج هو الاعتماد." || echo "افتح الطلب يدويًا من الفرع $B"

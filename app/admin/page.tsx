@@ -1,0 +1,3 @@
+import { AdminApp } from "@/components/admin"; import { dbConfigured } from "@/lib/data";
+export const metadata = { title: "الإدارة", robots: { index: false } }; export const dynamic = "force-dynamic";
+export default function Page() { return dbConfigured() ? <AdminApp url={process.env.NEXT_PUBLIC_SUPABASE_URL!} anon={process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!} /> : <div className="panel max-w-[70ch]"><h1 className="text-xl">الإدارة غير مفعّلة</h1><p className="mt-2">الموقع يعمل الآن بنسخة قراءة ثابتة. لتفعيل الإضافة والتعديل والاستيراد، أنشئ مشروع Supabase وأضف متغيراته في إعدادات Vercel. الخطوات في ملف README.</p></div>; }

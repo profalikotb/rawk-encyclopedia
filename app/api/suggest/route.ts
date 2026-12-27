@@ -1,0 +1,2 @@
+import { getStore } from "@/lib/data"; import { search } from "@/lib/search";
+export async function GET(r: Request) { const q = new URL(r.url).searchParams.get("q")?.slice(0, 80) ?? ""; const { index } = await getStore(); return Response.json(q.trim().length < 2 ? [] : search(index, { q }).slice(0, 7).map((h) => ({ id: h.place.id, name: h.place.name, why: h.why, province: h.province })), { headers: { "Cache-Control": "public, s-maxage=60" } }); }

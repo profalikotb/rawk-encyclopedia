@@ -1,0 +1,1 @@
+import Link from "next/link"; export default function NF() { return <div className="panel"><h1 className="text-xl">لا يوجد سجل بهذا العنوان</h1><p className="mt-2">ربما حُذف السجل أو دُمج في غيره.</p><Link className="btn btn-p mt-3" href="/search">ابحث بالاسم</Link></div>; }
