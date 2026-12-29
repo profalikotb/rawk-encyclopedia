@@ -25,12 +25,12 @@ export function parseText(t) {
   const st = t.match(new RegExp(`(?:ثم استقرت|واستقرت|والآن استقرت|والآن)((?: في)?(?: \\d+)?(?: شهر)?(?: [\\u0600-\\u06ff]+){0,3}? سنة (\\d{3}))? ${N}(?= دينار|،| |$)`));
   if (st) { const [, , y, n, h] = st; o.i2 = Number(n) + (h ? 0.5 : 0); if (y) o.n2 = `استقرت سنة ${y}هـ`; }
   const hf = t.match(/(?:استقرت|والآن)(?: في سنة (\d{3}))? بحق (النصف|الربع|الثلث|الثلثين)/); if (hf) o.n2 = `استقرت${hf[1] ? ` سنة ${hf[1]}هـ` : ""} «بحق ${hf[2]}»`;
-  const rest = t.replace(/\(.*?\)/g, ""), h1 = rest.match(/(?:كانتا|كانا|كانت?)(?: باسم(?!ه)| بيد)? ?((?:لل|ل(?=[اأ])|وقف|ال|[اأ]|متولي|ديوان|جاري?|محمد|خاص|رزق|[\u0600-\u06ff])[^،\d]*?)(?:،? والآن|$|،)/), h2 = rest.match(/والآن(?! استقر| *دينار| بحق)(?: باسم(?!ه)| بيد)? ?([^\d]*?)$/) ;
+  const rest = t.replace(/\(.*?\)/g, "").replace(/\s+/g, " "), h1 = rest.match(/(?:كانتا|كانا|كانت?)(?: باسم(?!ه)| بيد)? ?((?:لل|ل(?=[اأ])|وقف|ال|[اأ]|متولي|ديوان|جاري?|محمد|خاص|رزق|[\u0600-\u06ff])[^،\d]*?)(?:،? والآن|$|،)/), h2 = rest.match(/والآن(?! استقر| *دينار| بحق)(?: باسم(?!ه)| بيد)? ?([^\d]*?)$/) ;
   const lam = (s) => clean(s)?.replace(/^ا? ?(باسم|بيد) /, "").replace(/^لل(?=[\u0600-\u06ff])/, "ال").replace(/^لديوان/, "ديوان").replace(/(^| )وللع/g, "$1والع").replace(/(^| )ولل(?=[\u0600-\u06ff])/g, "$1وال");
   const nom = (s) => s?.replace(/المقطعين/g, "المقطعون").replace(/أملاكا/g, "أملاك");
   let a = h1 && !/^(\d|\s*$)/.test(h1[1]) ? nom(lam(h1[1])) : undefined, b = h2 ? nom(lam(h2[1])) : undefined;
   if (a && b) b = b.replace(/^(لهم|باسمهم|لهما|باسمه|له)(?= |$)/, a.startsWith("العربان و") ? "العربان" : a.startsWith("المقطعون و") ? "المقطعون" : a).replace(/^(.*)بكمالها$/, "$1").trim();
-  if (!a && !b) { const g = rest.match(/(?:دينار(?:ًا|ا)?|فدان(?:ًا|ا)?|ونصف|أفدنة|بحق النصف|تذكر|تعين|تمسح|مساحة|وربع)،? ((?:باسم|لل|لديوان|ل(?=[أ])|وقف|أوقاف|أملاك|رزق)[^\d]*)$/); if (g) b = nom(lam(g[1])); }
+  if (!a && !b) { const g = rest.match(/(?:^|، |(?:دينار(?:ًا|ا)?|فدان(?:ًا|ا)?|ونصف|أفدنة|بحق النصف|تذكر|تعين|تمسح|مساحة|وربع)،? )((?:باسم|لل|لديوان|ل(?=[أ])|وقف|أوقاف|أملاك|رزق)[^\d]*)$/); if (g) b = nom(lam(g[1])); }
   if (a) o.h1 = a.replace(/ بكمالها$/, ""); if (b) o.h2 = b.replace(/ بكمالها$/, "");
   const x = [], q = b ?? ""; if (/مقطع|أمير|أمراء|مماليك|أجناد|مقدم/i.test(q)) x.push("إقطاع"); if (/عربان|عرب /.test(q)) x.push("عربان"); if (/ملك|أملاك/.test(q)) x.push("ملك"); if (/وقف|أوقاف/.test(q)) x.push("وقف"); if (/رزق/.test(q)) x.push("رزق"); if (/ديوان|خاص الشريف|الخاص|ذخيرة/.test(q)) x.push("ديوان"); if (x.length) o.x = x;
   return o;
@@ -48,7 +48,7 @@ export function parseFile(src) {
       let m; if ((m = k.match(/^\?(\w+)$/))) (e.u ??= []).push(m[1]); else if ((m = k.match(/^pg=(.+)$/))) e.pg = m[1];
       else if ((m = k.match(/^([^:=]+):(name|feddan|rizaq|ibra|holder)=(.+)$/))) (e.v ??= []).push([m[2], m[1], m[3]]);
       else if ((m = k.match(/^(f|r|i1|i2|h1|h2|n2)=(.*)$/))) { if (m[2] === "null") delete e[m[1]]; else e[m[1]] = /^[\d.]+$/.test(m[2]) ? Number(m[2]) : m[2]; }
-      else if ((m = k.match(/^x=(.+)$/))) e.x = m[1].split("،"); else notes.push(k);
+      else if (k === "x=null") delete e.x; else if ((m = k.match(/^x=(.+)$/))) e.x = m[1].split("،"); else notes.push(k);
     }
     if (notes.length) e.note = notes.join(" "); out.push(e);
   }

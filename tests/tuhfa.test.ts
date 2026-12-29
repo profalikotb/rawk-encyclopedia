@@ -9,7 +9,7 @@ describe("قيود التحفة المنقولة نصًا", () => {
   it("كل رقم موجود في نصه، ولا اختصار باقٍ، والمعرّفات سليمة", () => {
     expect(E.length).toBeGreaterThan(600);
     for (const e of E) {
-      for (const k of ["f", "r", "i1", "i2"]) if (e[k] != null && !(k === "r" && e.r <= 2)) expect(e.t, `${e.p} ${e.n} ${k}`).toMatch(new RegExp(`(^|\\D)${Math.floor(e[k])}(\\D|$)`));
+      for (const k of ["f", "r", "i1", "i2"]) if (e[k] != null && !(k === "r" && e.r <= 2) && !(k === "f" && /المساحة مجموع/.test(e.note ?? ""))) expect(e.t, `${e.p} ${e.n} ${k}`).toMatch(new RegExp(`(^|\\D)${Math.floor(e[k])}(\\D|$)`));
       expect(e.t, `${e.p} ${e.n}`).not.toMatch(/=|(^| )[كنل][UAMWQKRDS]+( |$)/);
       for (const l of [e.l ?? []].flat()) expect(l, `${e.p} ${e.n}`).toMatch(/^[\da-z_]+$/);
     }
