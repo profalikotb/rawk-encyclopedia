@@ -1,7 +1,7 @@
 import type { ReactNode } from "react"; import Link from "next/link"; import extra from "@/data/generated/extra.json"; import { getStore } from "@/lib/data"; import { fmt } from "@/lib/arabic"; import { Badge, Num } from "@/components/ui"; import { placeVerification } from "@/lib/labels";
 export const metadata = { title: "السجل المالي" }; export const dynamic = "force-dynamic";
 const X = extra.fiscal as any;
-const frac = (n: number | null, f?: string | null) => <><Num n={n} />{f && <span className="num"> + {f}</span>}</>;
+const frac = (n: number | null, f?: string | null) => <bdi dir="ltr" className="whitespace-nowrap"><Num n={n} />{f && <span className="num"> + {f}</span>}</bdi>;
 const Sec = ({ t, children, note, open = false }: { t: string; children: ReactNode; note?: ReactNode; open?: boolean }) => <details className="panel !py-1" open={open}><summary className="text-lg">{t}</summary><div className="overflow-x-auto pb-3">{children}</div>{note && <p className="max-w-[75ch] pb-3 text-sm text-mute">{note}</p>}</details>;
 const Head = ({ h }: { h: string[] }) => <thead><tr>{h.map((x) => <th key={x}>{x}</th>)}</tr></thead>;
 export default async function Page({ searchParams }: { searchParams: Promise<{ w?: string }> }) {
