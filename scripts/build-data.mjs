@@ -1,6 +1,6 @@
 // يبني data/generated من: القيود المقابلة بالصورة + ملف الأستاذ الأصلي (data/source/legacy) + ما في data/extra.
 import fs from "node:fs"; import path from "node:path"; import { fileURLToPath } from "node:url";
-import { ENTRIES, LINKS, W } from "../data/source/tuhfa-p06-14.mjs"; import * as TUKH from "../data/source/ramzi-tukh.mjs"; import * as SHIBIN from "../data/source/ramzi-shibin.mjs"; import { MOVES } from "../data/source/moves.mjs"; import { sources, eras } from "../data/source/reference.mjs"; import { slim } from "../lib/hydrate.mjs"; import { linkCensus } from "./link-census.mjs"; import { linkPost } from "./link-post.mjs";
+import { ENTRIES as FIRST, LINKS, W } from "../data/source/tuhfa-p06-14.mjs"; import { ENTRIES_15 } from "../data/source/tuhfa-p15-19.mjs"; import * as TUKH from "../data/source/ramzi-tukh.mjs"; import * as SHIBIN from "../data/source/ramzi-shibin.mjs"; import { MOVES } from "../data/source/moves.mjs"; import { sources, eras } from "../data/source/reference.mjs"; import { slim } from "../lib/hydrate.mjs"; import { linkCensus } from "./link-census.mjs"; import { linkPost } from "./link-post.mjs";
 /* المحافظة من رمز EGYLandscape (أول رقمين = الرمز الرسمي)، لا من حدود مبسطة تخطئ عند الأطراف. أرمنت وإسنا انتقلا من قنا إلى الأقصر. */
 const GOV = { "01": "القاهرة", "02": "الإسكندرية", "03": "بورسعيد", "04": "السويس", 11: "دمياط", 12: "الدقهلية", 13: "الشرقية", 14: "القليوبية", 15: "كفر الشيخ", 16: "الغربية", 17: "المنوفية", 18: "البحيرة", 19: "الإسماعيلية", 21: "الجيزة", 22: "بني سويف", 23: "الفيوم", 24: "المنيا", 25: "أسيوط", 26: "سوهاج", 27: "قنا", 28: "أسوان", 29: "الأقصر", 31: "البحر الأحمر", 32: "الوادي الجديد", 33: "مطروح", 34: "شمال سيناء", 35: "جنوب سيناء" };
 const govOf = (id) => { const c = /^egl-(\d{2})(\d{2})/.exec(id); return !c ? null : c[1] === "27" && ["04", "05"].includes(c[2]) ? "الأقصر" : GOV[c[1]] ?? null; };
@@ -48,9 +48,9 @@ for (const v of MOVES) {
 const merged = {};
 for (const v of SHIBIN.MERGE) { const i = places.findIndex((p) => p.id === v.from), b = P.get(`egl-${v.to}`); if (i < 0 || !b) throw new Error(`سجل مجهول: ${v.from}`); const [p] = places.splice(i, 1); merged[v.from] = b.id; for (const n of p.names) if (!b.names.some((y) => y.name === n.name)) b.names.push({ ...n, kind: "alternative" }); for (const x of attestations) if (x.place_id === v.from) { x.place_id = b.id; x.note = `${x.note}. رُبط اعتمادًا على ${v.ref}`; } }
 /* 3) القيود المقابلة بصورة التحفة السنية: تحل أرقامها محل شاهد الاسم المجرد من المصدر نفسه */
-const drop = new Set(), aliases = {}, mine = {};
+const ENTRIES = [...FIRST, ...ENTRIES_15]; const drop = new Set(), aliases = {}, mine = {};
 ENTRIES.forEach((e, idx) => {
-  const old = `tuhfa-${String(e.p).padStart(3, "0")}-${String(idx + 1).padStart(3, "0")}`, L = LINKS[idx + 1], joint = Array.isArray(L), page = e.pg ?? String(e.p), province = W[e.w]; let pid = old;
+  const old = `tuhfa-${String(e.p).padStart(3, "0")}-${String(idx + 1).padStart(3, "0")}`, L = e.l ?? LINKS[idx + 1], joint = Array.isArray(L), page = e.pg ?? String(e.p), province = W[e.w]; let pid = old;
   const own = [e.n, ...(e.a ?? [])].map((name, k) => ({ name, kind: k ? "alternative" : "principal", source_id: "tuhfa", ref: `ص ${page}` }));
   if (L && !joint) { pid = `egl-${L}`; const p = P.get(pid); if (!p) throw new Error(`رابط مجهول ${L}`); for (const n of own) if (!p.names.some((x) => nk(x.name) === nk(n.name))) p.names.push({ ...n, kind: "alternative" }); drop.add(`${pid}-IG`); aliases[old] = pid; }
   else { if (joint) for (const x of L) if (!P.get(`egl-${x}`)) throw new Error(`رابط مجهول ${x}`); places.push({ id: old, name: e.n, names: own, parts: joint ? L.map((x) => `egl-${x}`) : [], notes: joint ? "قيد مالي مشترك بين أكثر من موضع، فلا تُنسب أرقامه إلى واحد منها." : null }); }
